@@ -1,65 +1,63 @@
-# A. Develop A Hash Table
-import csv
+class ChainingHashTable:
+    def __init__(self, init_capacity=41):
 
-
-class HashTable:
-    def __init__(self, initial_capacity=41):
+        # Initialize an empty list to hold the hash table's buckets
         self.table = []
-        for i in range(initial_capacity):
+        # Create a number of empty buckets equal to the initial capacity
+        for i in range(init_capacity):
             self.table.append([])
 
-    def insert(self, item):
-        idx = item.hash_index
-        self.table[idx].append((idx, item))
+    def print_table(self):
+        # Print the header for the hash table
 
-    def hash_generator(self, pkg_id):
-        return hash(pkg_id) % len(self.table)
+        # Iterate over each bucket in the hash table
+        for i in range(len(self.table)):
+            bucket = self.table[i]
+            if bucket:  # Only print the bucket if it's not empty
+                print(", ".join(str(key_value[1]) for key_value in bucket))
 
-    # B. Create a lookup function
-    def lookup_by_id(self, pkg_id):
-        # find bucket list with that Package ID
-        idx = self.hash_generator(pkg_id)
-        for (key, value) in enumerate(self.table[idx]):
-            if key == pkg_id:
-                return value
+    def hash_generator(self, key):
+        return hash(key) % len(self.table)
 
-    def lookup_by_index(self, idx):
-        bucket = self.table[idx]
-        # print(bucket[0][1])
-        return bucket[0][1]
+    def insert(self, key, item):
+        # inserts key-value tuple to hash table
+        # Calculate the bucket index by hashing the key and taking the modulus of the hash table's length
+        bucket = self.hash_generator(key)
+        # Get the bucket list at the calculated index
+        bucket_list = self.table[bucket]
+        # Check if the key already exists in the bucket list
+        for key_value in bucket_list:
+            if key_value[0] == key:
+                # If the key exists, update its value and return True
+                key_value[1] = item
+                return True
+        # If the key does not exist, append a new key-value pair to the bucket list and return True
+        key_value = [key, item]
+        bucket_list.append(key_value)
+        return True
 
-    def lookup_address(self, i):
-        if i >= len(self.table) or self.table[i] is None:
-            raise IndexError(f"Index {i} is out of bounds or empty.")
-
-        for key, value in self.table[i]:
-            if key == value.id:
-                return value.street_address
-
-    # def print_all(self):
-    #     for i, bucket in enumerate(self.table):
-    #         if bucket:
-    #             print(f"Bucket {i}:")
-    #             for key, value in bucket:
-    #                 print(f"  Key: {key}, Value: {value}")
-    #         else:
-    #             print(f"Bucket {i}: Empty")
-
-    def update(self, item):
-        idx = item.hash_index
-        for idx, (key, value) in enumerate(self.table[idx]):
-            if key == item.id:
-                self.table[idx] = (key, item)
-                return
+    def search(self, key):
+        # Calculate the bucket index by hashing the key and taking the modulus of the hash table's length
+        bucket = self.hash_generator(key)
+        # Get the bucket list at the calculated index
+        bucket_list = self.table[bucket]
+        # Check if the key exists in the bucket list
+        for key_value in bucket_list:
+            if key_value[0] == key:
+                # If the key exists, return its value
+                return key_value[1]
+        # If the key does not exist, return None
+        return None
 
     def remove(self, key):
-        i = hash(key) % len(self.table)
-        bucket = self.table[i]
-        if bucket:
-            for idx, (k, v) in enumerate(bucket):
-                if k == key:
-                    del bucket[idx]
-                    print(f"Key '{key}' removed.")
-                    return True
-        print(f"Key '{key}' not found.")
+        bucket = self.hash_generator(key)
+        # Get the bucket list at the calculated index
+        bucket_list = self.table[bucket]
+        # Check if the key exists in the bucket list
+        for key_value in bucket_list:
+            if key_value[0] == key:
+                # If the key exists, remove the key-value pair from the bucket list and return True
+                bucket_list.remove(key_value)
+                return True
+        # If the key does not exist, return False
         return False
