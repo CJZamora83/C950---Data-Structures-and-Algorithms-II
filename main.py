@@ -11,7 +11,7 @@ from modules.truck import Truck
 
 
 def log_truck_data(truck, truck_num):
-    # This function calculates and formats the metrics for a given truck.
+    # This function calculates and formats the stats for a specific truck.
 
     # 1 hour => 3600 seconds
     drive_time = truck.time.total_seconds() / 3600 - truck.depart_time.total_seconds() / 3600
@@ -40,30 +40,6 @@ def log_truck_data(truck, truck_num):
 package_hash = ChainingHashTable()
 
 
-def status_update(self, time_change):
-    # updates package status based on current time
-    # If the delivery time of the package is None, set the status to "At the hub"
-    if self.delivery_time is None:
-        self.status = "At the hub"
-    # If the current time is before the departure time of the package, set the status to "At the hub"
-    elif time_change < self.departure_time:
-        self.status = "At the hub"
-    # If the current time is before the delivery time of the package, set the status to "En route"
-    elif time_change < self.delivery_time:
-        self.status = "En route"
-    # If the current time is after the delivery time of the package, set the status to "Delivered"
-    else:
-        self.status = "Delivered"
-        # If the package ID is 9, update the street and zip code based on the current time
-        if self.pid == 9:
-            if time_change > datetime.timedelta(hours=10, minutes=20):
-                self.street_address = "410 S State St"
-                self.zipcode = "84111"
-            else:
-                self.street_address = "300 State St"
-                self.zipcode = "84103"
-
-
 # Load CSV data
 # 2-dimension lists where each nested list represents row
 address_data = list(csv.reader(open("./data/addresses.csv")))
@@ -89,7 +65,17 @@ with open("data/packages.csv") as packages:
         delivery_deadline = package[5]
         weight = package[6]
         notes = package[7]
-        status = "At the Hub"
+        status = None
+        if pid == 6:
+            status = "Delayed on flight---will not arrive to depot until 9:05 am"
+        elif pid == 25:
+            status = "Delayed on flight---will not arrive to depot until 9:05 am"
+        elif pid == 28:
+            status = "Delayed on flight---will not arrive to depot until 9:05 am"
+        elif pid == 32:
+            status = "Delayed on flight---will not arrive to depot until 9:05 am"
+        else:
+            status = "At the Hub"
         # Create a Packages object with the extracted details
         p = Package(pid, address, city, state, zipcode, delivery_deadline, weight, notes, status)
         # Insert the Packages an object into the hash table
@@ -108,7 +94,7 @@ def assign_packages(truck, truck_id):
         package = package_hash.search(package_id)
         # If the package is found, assign the truck ID to the package
         if package:
-            package.truckID = truck_id  # Assign the truck ID to the package
+            package.truck_id = truck_id  # Assign the truck ID to the package
             # Update the package in the hash table to reflect the new truck ID assignment
             package_hash.insert(package_id, package)
 
@@ -230,20 +216,10 @@ def format_datetime(dt):
         return "Invalid type"
 
 
-def print_headers_once(column_widths, parameters, printed_headers):
-    """
-    This function prints the headers for the package details table, but only once.
-    It checks if the headers have been printed before, and if not, it prints them and marks them as printed.
+def print_headers(column_widths, parameters, headers_printed):
 
-    Time Complexity: O(n) - Constant time complexity.
-
-    Parameters:
-    column_widths : A dictionary mapping each parameter to its column width.
-    parameters : A list of parameters for which headers are to be printed.
-    printed_headers : A list used to track if headers have been printed. If the list is empty, headers are printed.
-    """
     # Check if headers have been printed before
-    if not printed_headers:
+    if not headers_printed:
         # Define the headers with appropriate formatting
         headers = {
             'ID': f'\n\n\n\n ID',
@@ -265,78 +241,29 @@ def print_headers_once(column_widths, parameters, printed_headers):
         # Print a line of dashes under the headers
         print("—" * sum(column_widths.values()))
         # Mark headers as printed
-        printed_headers.append(True)
+        headers_printed.append(True)
 
 
-def print_package_details(package, detail='all', printed_headers=None, detail_titles=None):
+def print_package_details(package, time_val, printed_headers=None):
     # This function prints the details of a package.
     # Check if printed_headers is None, if so, initialize it as an empty list
     if printed_headers is None:
         printed_headers = []
-    # Check if detail_titles is None, if so, initialize it with default values
-    if detail_titles is None:
-        detail_titles = {
-            'a': 'Address',
-            'b': 'City',
-            'c': 'Zip Code',
-            'd': 'State',
-            'e': 'Deadline',
-            'f': 'Weight',
-            'g': 'Status',
-            'h': 'Departure Time',
-            'i': 'Delivery Time',
-            'j': 'Truck ID',
-            'k': 'All'
-        }
-
-    # Define package details with conditional styling for the 'Status'
-    # If the status is "Delivered", it will be displayed in green, if it's "En route", it will be displayed in yellow
-    status_labels = {
-        "At the hub": f"\tCentral Hub",
-        "Delivered": f"\t{package.status}",
-        "En route": f"\t{package.status}",
-    }
-    status = status_labels.get(package.status, package.status)
-
-    # Define the details dictionary with the package attributes
-    # The values are formatted with appropriate padding and color for better readability
-    # If the status is "En route", color the delivery time detail yellow
-    delivery_time_labels = {
-        "At the hub": f"\t\t\t{str(package.deliveryTime) if package.deliveryTime else 'N/A'}",
-        "Delivered": f"\t\t\t{str(package.deliveryTime) if package.deliveryTime else 'N/A'}",
-        "En route": f"\t\t\t{str(package.deliveryTime) if package.deliveryTime else 'N/A'}",
-    }
-    delivery_time = delivery_time_labels.get(package.status,
-                                             f"\t\t\t{str(package.deliveryTime) if package.deliveryTime else 'N/A'}")
-
-    # Add a tab if the length of the delivery time string is less than or equal to time length and the status is either "En route" or "At the hub"
-    if len(str(package.deliveryTime)) <= len("0:00:00") and (
-            package.status == "En route" or package.status == "At the hub" or package.status == "Delivered"):
-        delivery_time = f"{delivery_time}\t"
-
-    # Define truck ID details with conditional styling
-    # If the truck ID is None, it will be displayed in red, otherwise, it will be displayed in different colors based on its value
-    truck_id_styling = {
-        1: f"\t\t\t{str(package.truckID)}",
-        2: f"\t\t\t{str(package.truckID)}",
-        3: f"\t\t\t{str(package.truckID)}",
-    }
-    truck_id = truck_id_styling.get(package.truckID, f"\t\t\tN/A")
 
     # Define the details dictionary with the package attributes
     # The values are formatted with appropriate padding and color for better readability
     details = {
-        'ID': f" {str(package.ID)}",
+        'ID': f" {str(package.pid)}",
         'Address': f"\t\t{package.street_address}",
         'City': f"\t{package.city}",
         'State': f"\t{package.state}",
-        'Zip Code': f"\t{package.zip}",
-        'Deadline': f"\t{package.deadline}",
+        'Zip Code': f"\t{package.zipcode}",
+        'Deadline': f"\t{package.delivery_deadline}",
         'Weight': f"\t{str(package.weight)}kg",
-        'Status': f"\t{status}",
-        'Departure Time': f"\t\t{str(package.departureTime) if package.departureTime else 'N/A'}",
-        'Delivery Time': delivery_time,
-        'Truck ID': truck_id
+        'Status': f"\t{package.status}",
+        'Departure Time': f"\t{package.departure_time if package.departure_time <= time_val else 'N/A'}",
+        'Delivery Time': f"\t\t{package.delivery_time if package.delivery_time <= time_val else 'N/A'}",
+        'Truck ID': f"\t\t{str(package.truck_id) if package.truck_id else 'N/A'}"
     }
 
     # Define the column widths for each parameter
@@ -373,28 +300,9 @@ def print_package_details(package, detail='all', printed_headers=None, detail_ti
     parameters = ['ID', 'Address', 'City', 'State', 'Zip Code', 'Deadline', 'Weight', 'Status', 'Departure Time',
                   'Delivery Time', 'Truck ID']
 
-    # If the detail is 'k', print all details
-    if detail == 'k':
-        print_headers_once(column_widths, parameters, printed_headers)  # Print headers if not yet printed
-        value_row = "".join(details[param].ljust(column_widths[param]) for param in parameters)
-        print(value_row)
-    else:
-        # If the detail is not 'k', print only the selected detail
-        if not printed_headers:
-            header_id = "ID".ljust(selected_details_column_widths['ID'])
-            header_detail = detail_titles[detail].ljust(selected_details_column_widths[detail_titles[detail]])
-            header = f"\n\n\n{header_id}\t\t\t{header_detail}"
-            print(header)
-            print(f"—" * (
-                    selected_details_column_widths['ID'] + selected_details_column_widths[detail_titles[detail]]))
-            printed_headers.append(True)
-
-        # Format the detail value and print it
-        detail_value = "{:<{}}".format(details[detail_titles[detail]],
-                                       selected_details_column_widths[detail_titles[detail]])
-        print(
-            f"Package #{str(package.ID).ljust(selected_details_column_widths['ID'])}"
-            f"{detail_value}")
+    print_headers(column_widths, parameters, printed_headers)  # Print headers if not yet printed
+    value_row = "".join(details[param].ljust(column_widths[param]) for param in parameters)
+    print(value_row)
 
 
 def get_user_input(prompt, validation_func, error_message):
@@ -409,61 +317,32 @@ def get_user_input(prompt, validation_func, error_message):
 
 
 def get_package_status():
-    # query the details of a package at a specific tim
-    # package details include the package's address, city, zip code, state, deadline, weight,
-    # status, departure time, delivery time, and truck ID.
 
-    # Ask the user to input the time in 24-hour format to view the package statuses for.
-    # The input is validated using a regular expression to ensure it matches the HH:MM format.
-    user_time_str = get_user_input(
-        f"\nEnter the time in 24-hour format you wish to "
-        f"view the package statuses for, e.g., enter 13:00 for 1:00 PM: \n> ",
-        lambda x: re.match(r'^([01]\d|2[0-3]):([0-5]\d)$', x),
-        f"Invalid time format. Please try again."
-    )
-    # Convert the user input time to a datetime.timedelta object
-    (h, m) = map(int, user_time_str.split(":"))
-    time_change = datetime.timedelta(hours=h, minutes=m)
+    def parse_time_input(prompt):
+        return get_user_input(
+            prompt,
+            lambda x: re.match(r'^([01]\d|2[0-3]):([0-5]\d)$', x),
+            "Invalid time format. Please use HH:MM (24-hour format)."
+        )
 
-    # Ask the user to enter the package ID they wish to view, or press Enter to view all packages.
-    # The input is validated to ensure it is either empty or a valid package ID (1-40).
-    package_id_input = get_user_input(
-        f"\n\nPlease enter the package ID you wish to view, "
-        f"or press Enter to view all packages: \n> ",
-        lambda x: x == '' or (x.isdigit() and 1 <= int(x) <= 40),
-        f"Invalid package ID. Please try again."
-    )
-    # Convert the user input package ID to an integer, or get a list of all 40 package IDs if the user input is empty
-    package_ids = [int(package_id_input)] if package_id_input else range(1, 41)
+    # Get start and end time from user
+    start_time_str = parse_time_input("\nEnter the START time (HH:MM):\n> ")
+    # end_time_str = parse_time_input("Enter the END time (HH:MM):\n> ")
 
-    # Ask the user to select the parameter they want to view.
-    # The input is validated to ensure it is a valid option (a-j or k for all).
-    detail_input = get_user_input(
-        f"\n\nSelect the details you want to view:\n"
-        f"a - Address\n"
-        f"b - City\n"
-        f"c - Zip Code\n"
-        f"d - State\n"
-        f"e -Deadline\n"
-        f"f - Weight\n"
-        f"g - Status\n"
-        f"h - Departure Time\n"
-        f"i - Delivery Time\n"
-        f"j - Truck ID\n"
-        f"k - All\n> ",
-        lambda x: x in ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'],
-        f"Invalid option. Please try again."
-    )
+    # Convert to timedelta
+    h, m = map(int, start_time_str.split(":"))
+    time_check = datetime.timedelta(hours=h, minutes=m, seconds=0)
 
-    # Initialize an empty list to track if headers have been printed
+    package_ids = range(1, 41)
     printed_headers = []
 
-    # For each package ID, get the package from the hash table, update its status, and print its details
-    for pid in package_ids:
-        package = package_hash.search(pid)
-        if package:
-            package.update_status(time_change)
-            print_package_details(package, detail=detail_input, printed_headers=printed_headers)
+    for pkg_id in package_ids:
+        pkg = package_hash.search(pkg_id)
+        if pkg:
+            # Update status based on the END time
+            pkg.update_status(time_check)
+
+            print_package_details(pkg, time_check, printed_headers=printed_headers)
 
 
 def main():
@@ -496,13 +375,13 @@ def main():
     assign_packages(truck2, 2)
     assign_packages(truck3, 3)
 
-    # Calculate and display total metrics immediately after simulation
+    # Calculate and display total stats immediately after simulation
     total_time_corrected = sum(
         (truck.time.total_seconds() - truck.depart_time.total_seconds()) for truck in [truck1, truck2, truck3]) / 3600
     total_distance = sum(truck.miles for truck in [truck1, truck2, truck3])
     total_packages_delivered = sum(len(truck.packages) for truck in [truck1, truck2, truck3])
 
-    # Print total metrics of all trucks after the delivery simulation
+    # Print total stats of all trucks after the delivery simulation
     print(f"\n\nTruck Fleet Delivery Results:")
     print(f"Total Distance: {total_distance:.1f} miles")
     print(f"Total Time Spent: {total_time_corrected:.2f} hours")
@@ -513,8 +392,8 @@ def main():
         # Display the menu to the user and get the user's choice
         user_input = input(
             f"\n\n\nPlease select an option: "
-            f"\n\td - Begin Delivery Simulation"
-            f"\n\tl - Lookup Package Status"
+            f"\n\ta - Begin Delivery Simulation"
+            f"\n\tb - Lookup ALL Package Status"
             f"\n\tq - Quit\n> ")
 
         # If the user chooses to quit, exit the program
@@ -522,7 +401,7 @@ def main():
             break
 
         # If the user chooses to begin the delivery simulation
-        elif user_input.lower() == 'd':
+        elif user_input.lower() == 'a':
 
             # Print a message indicating the beginning of the delivery simulation
             print(f"\n\n\nBeginning delivery simulation...\n\n\n")
@@ -542,7 +421,7 @@ def main():
             # Print a message indicating the completion of the delivery for all trucks
             print(f"\nDelivery complete for all trucks!\n")
 
-            # Print total metrics after the delivery simulation
+            # Print total stats after the delivery simulation
             time.sleep(1)
             print(f"\n\nTotal Stats:\n")
             print(f"Total Distance: {total_distance:.1f} miles")
@@ -550,7 +429,7 @@ def main():
             print("Total Packages Delivered: ", total_packages_delivered)
 
         # If the user chooses to look up package status
-        elif user_input.lower() == 'l':
+        elif user_input.lower() == 'b':
             get_package_status()
         else:
             # If the user enters an invalid choice, display an error message
